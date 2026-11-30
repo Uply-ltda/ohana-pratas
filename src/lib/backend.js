@@ -82,13 +82,13 @@ export async function autenticar({ renovar = true } = {}) {
     if (!atualizacao) return null;
     const linhas = await supabase(`sessoes?hash_atualizacao=eq.${encodeURIComponent(resumo(atualizacao))}&expira_em=gt.${encodeURIComponent(new Date().toISOString())}&select=id,usuario_id`);
     if (!linhas?.length) return null;
-    const usuarios = await supabase(`usuarios?id=eq.${encodeURIComponent(linhas[0].usuario_id)}&ativo=eq.true&select=id,nome,email,permissoes,vendedora_id`);
+    const usuarios = await supabase(`usuarios?id=eq.${encodeURIComponent(linhas[0].usuario_id)}&ativo=eq.true&eliminado=eq.false&select=id,nome,email,permissoes,vendedora_id`);
     if (!usuarios?.length) return null;
     payload = { sub: usuarios[0].id, sid: linhas[0].id, exp: 0 };
   }
   const sessoes = await supabase(`sessoes?id=eq.${encodeURIComponent(payload.sid)}&usuario_id=eq.${encodeURIComponent(payload.sub)}&expira_em=gt.${encodeURIComponent(new Date().toISOString())}&select=id`);
   if (!sessoes?.length) return null;
-  const usuarios = await supabase(`usuarios?id=eq.${encodeURIComponent(payload.sub)}&ativo=eq.true&select=id,nome,email,permissoes,vendedora_id`);
+  const usuarios = await supabase(`usuarios?id=eq.${encodeURIComponent(payload.sub)}&ativo=eq.true&eliminado=eq.false&select=id,nome,email,permissoes,vendedora_id`);
   if (!usuarios?.length) return null;
   const restante = payload.exp - Math.floor(Date.now() / 1000);
   if (renovar && restante > 0 && restante <= limiteRenovacao) gravarCookies(armazenamento, criarToken(usuarios[0], payload.sid), null);

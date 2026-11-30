@@ -757,7 +757,7 @@ export default function App() {
     }
     setConfirmDialog({
       title: 'Excluir solicitação',
-      message: `Deseja realmente excluir o pedido ${order.code}? Essa ação não pode ser desfeita.`,
+      message: `Deseja realmente excluir o pedido ${order.code}? Ele será ocultado das telas, mas ficará salvo no banco de dados.`,
       onConfirm: async () => {
         try {
           await requisicaoApi(`/api/pedidos?id=${encodeURIComponent(order.id)}`, { method: 'DELETE' });
@@ -841,7 +841,7 @@ export default function App() {
     }
     setConfirmDialog({
       title: 'Excluir cliente',
-      message: `Tem certeza que deseja remover "${client.name}" do cadastro?`,
+      message: `Deseja realmente excluir o cliente "${client.name}"?`,
       onConfirm: async () => {
         try { await requisicaoApi(`/api/clientes?id=${encodeURIComponent(client.id)}`, { method: 'DELETE' }); await carregarDados(activeUser); showToast('Cliente removido.'); }
         catch (erro) { showToast(erro.message, 'error'); }
@@ -897,7 +897,7 @@ export default function App() {
     }
     setConfirmDialog({
       title: 'Excluir vendedora',
-      message: `Remover "${seller.name}" da lista de vendedoras responsáveis?`,
+      message: `Deseja realmente excluir a vendedora "${seller.name}"?`,
       onConfirm: async () => {
         try { await requisicaoApi(`/api/vendedoras?id=${encodeURIComponent(seller.id)}`, { method: 'DELETE' }); await carregarDados(activeUser); showToast('Vendedora removida.'); }
         catch (erro) { showToast(erro.message, 'error'); }
@@ -1036,7 +1036,7 @@ export default function App() {
     }
     setConfirmDialog({
       title: 'Excluir usuário',
-      message: `Tem certeza que deseja remover o usuário "${user.name}"?`,
+      message: `Deseja realmente excluir o usuário "${user.name}"?`,
       onConfirm: async () => {
         try { await requisicaoApi(`/api/usuarios?id=${encodeURIComponent(user.id)}`, { method: 'DELETE' }); await carregarDados(activeUser); showToast('Usuário removido.'); }
         catch (erro) { showToast(erro.message, 'error'); }
@@ -3774,7 +3774,7 @@ export default function App() {
               onClick={() => confirmDialog?.onConfirm?.()}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition disabled:cursor-wait disabled:opacity-70"
             >
-              {requisicoesAtivas > 0 && <LoaderCircle className="h-4 w-4 animate-spin" />}{requisicoesAtivas > 0 ? 'Processando...' : 'Confirmar'}
+              {requisicoesAtivas > 0 && <LoaderCircle className="h-4 w-4 animate-spin" />}{requisicoesAtivas > 0 ? 'Processando...' : 'Excluir'}
             </button>
           </>
         }

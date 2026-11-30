@@ -3,29 +3,33 @@ create extension if not exists pgcrypto with schema extensions;
 
 create table if not exists public.vendedoras (
   id uuid primary key default gen_random_uuid(), nome text not null check (length(trim(nome)) between 2 and 120),
-  telefone text not null default '', created_at timestamptz not null default now()
+  telefone text not null default '', eliminado boolean not null default false, created_at timestamptz not null default now()
 );
 create table if not exists public.clientes (
   id uuid primary key default gen_random_uuid(), nome text not null check (length(trim(nome)) between 2 and 160),
-  cpf text not null unique, telefone text not null, nascimento date, endereco text not null default '', created_at timestamptz not null default now()
+  cpf text not null, telefone text not null, nascimento date, endereco text not null default '', eliminado boolean not null default false, created_at timestamptz not null default now()
 );
 create table if not exists public.usuarios (
   id uuid primary key default gen_random_uuid(), nome text not null check (length(trim(nome)) between 2 and 120),
-  usuario text not null unique, email text not null unique, senha_hash text not null,
+  usuario text not null, email text not null, senha_hash text not null,
   perfil text not null default 'Atendente' check (perfil in ('Administrador','Gerente','Vendedora','Atendente')),
   vendedora_id uuid references public.vendedoras(id) on delete set null,
-  ativo boolean not null default true, permissoes jsonb not null default '{}'::jsonb,
+  ativo boolean not null default true, eliminado boolean not null default false, permissoes jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
 create table if not exists public.pedidos (
-  id uuid primary key default gen_random_uuid(), codigo text not null unique,
+  id uuid primary key default gen_random_uuid(), codigo text not null,
   cliente_id uuid not null references public.clientes(id) on delete restrict,
   vendedora_id uuid not null references public.vendedoras(id) on delete restrict,
   tipo text not null check (tipo in ('Prata','Ouro')), dimensoes text not null,
   data_solicitacao date not null default current_date, data_entrega date not null,
   status text not null default 'Solicitado' check (status in ('Solicitado','Em Produção','Pronto para Retirada','Entregue')),
-  observacoes text not null default '', created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+  observacoes text not null default '', eliminado boolean not null default false, created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
+create unique index if not exists clientes_cpf_ativos_uidx on public.clientes(cpf) where eliminado = false;
+create unique index if not exists pedidos_codigo_ativos_uidx on public.pedidos(codigo) where eliminado = false;
+create unique index if not exists usuarios_usuario_ativos_uidx on public.usuarios(usuario) where eliminado = false;
+create unique index if not exists usuarios_email_ativos_uidx on public.usuarios(email) where eliminado = false;
 create table if not exists public.sessoes (
   id text primary key, usuario_id uuid not null references public.usuarios(id) on delete cascade,
   hash_atualizacao text not null unique, expira_em timestamptz not null, created_at timestamptz not null default now()
@@ -58,7 +62,7 @@ returns table(id uuid, nome text, email text, permissoes jsonb, vendedora_id uui
 language sql security definer set search_path = '' as $$
   select u.id, u.nome, u.email, u.permissoes, u.vendedora_id
   from public.usuarios u
-  where u.ativo and (lower(u.email) = lower(email_entrada) or lower(u.usuario) = lower(email_entrada))
+  where u.ativo and not u.eliminado and (lower(u.email) = lower(email_entrada) or lower(u.usuario) = lower(email_entrada))
     and u.senha_hash = extensions.crypt(senha_entrada, u.senha_hash)
   limit 1;
 $$;
@@ -96,5 +100,5 @@ values (
   extensions.crypt('ohana123', extensions.gen_salt('bf', 12)), 'Administrador',
   '{"dashboard":{"view":true},"orders":{"view":true,"create":true,"edit":true,"delete":true,"changeStatus":true,"print":true,"copyWhatsApp":true},"clients":{"view":true,"create":true,"edit":true,"delete":true},"sellers":{"view":true,"create":true,"edit":true,"delete":true},"users":{"view":true,"create":true,"edit":true,"delete":true,"managePermissions":true}}'::jsonb
 )
-on conflict (usuario) do nothing;
+on conflict (usuario) where eliminado = false do nothing;
 
