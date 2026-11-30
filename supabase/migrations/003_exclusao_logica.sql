@@ -26,3 +26,4 @@ language sql security definer set search_path = '' as $$
 $$;
 revoke all on function public.verificar_login(text,text) from public, anon, authenticated;
 grant execute on function public.verificar_login(text,text) to service_role;
+ 
